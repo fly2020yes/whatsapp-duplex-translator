@@ -1,0 +1,78 @@
+audio:
+  host_api: "Windows WASAPI"
+  sample_rate: 16000
+  frame_ms: 20
+  # 声卡 1 <-> 手机 A (通常为 WhatsApp 外商客户端)
+  card1_input_device: null
+  card1_output_device: null
+  card1_input_gain: 1.0
+  card1_output_gain: 0.25
+  # 声卡 2 <-> 手机 B (本端/业务员手机，或直接用电脑耳麦)
+  card2_input_device: null
+  card2_output_device: null
+  card2_input_gain: 1.0
+  card2_output_gain: 0.25
+
+vad:
+  # 基础人声能量阈值 (RMS 0.0~1.0)
+  energy_threshold: 0.015
+  # 播放期间临时抬高门限的倍数，防止3.5mm模拟串音引起自激回环
+  ducking_multiplier: 2.5
+  # 静音超过多少毫秒自动切句送去翻译
+  silence_ms: 550
+  # 最短有效语音时长，过滤按键音与瞬时爆音
+  min_speech_ms: 350
+  # 单句最长时长，防止对方长篇大论不换气导致延迟积压
+  max_speech_ms: 12000
+  # 句首预留缓冲毫秒数，防止吞掉第一个字
+  pre_roll_ms: 240
+
+channels:
+  # A -> B：手机 A (外商) 翻译给 手机 B (我方)
+  a_to_b_source_lang: "en"
+  a_to_b_target_lang: "zh"
+  # B -> A：手机 B (我方) 翻译给 手机 A (外商)
+  b_to_a_source_lang: "zh"
+  b_to_a_target_lang: "en"
+  # 当前激活的外贸档案（产品线 / 客户分组）
+  active_profile_id: 1
+  # 共享给双方翻译参考的最近对话轮数
+  context_turns: 4
+  # 文本回声去重窗口（秒）与相似度阈值
+  echo_window_sec: 6.0
+  echo_similarity_threshold: 0.82
+  # 是否自动保存每句通话切片 WAV 供标错复盘
+  record_clips: true
+
+engines:
+  # 密钥推荐放在项目根目录的 .env 文件（参考 .env.example），程序会自动读取且不会把 .env 密钥写回本文件：
+  #   SILICONFLOW_API_KEY=sk-...   (硅基流动 ASR)
+  #   DASHSCOPE_API_KEY=sk-...     (阿里百炼 ASR，切换 asr_provider: "dashscope" 时使用)
+  #   DEEPSEEK_API_KEY=sk-...      (DeepSeek 外贸翻译)
+  #
+  # asr_provider: "siliconflow" | "dashscope" | "openai_compat" | "demo"
+  asr_provider: "siliconflow"
+  asr_base_url: "https://api.siliconflow.cn/v1"
+  asr_api_key: ""
+  asr_model: "FunAudioLLM/SenseVoiceSmall"
+
+  # llm_provider: "deepseek" | "openai_compat" | "demo"
+  llm_provider: "deepseek"
+  llm_base_url: "https://api.deepseek.com/v1"
+  llm_api_key: ""
+  llm_model: "deepseek-flash"
+
+  # tts_provider: "edge_tts" (免费神经语音，无需 Key) | "openai_compat" | "demo"
+  tts_provider: "edge_tts"
+  tts_base_url: "https://api.openai.com/v1"
+  tts_api_key: ""
+  tts_model: "tts-1"
+  tts_voice_zh: "zh-CN-XiaoxiaoNeural"
+  tts_voice_en: "en-US-AndrewMultilingualNeural"
+  tts_rate: "+8%"
+  tts_openai_voice_zh: "nova"
+  tts_openai_voice_en: "alloy"
+
+server:
+  host: "127.0.0.1"
+  port: 8765

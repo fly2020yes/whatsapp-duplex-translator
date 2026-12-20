@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">外贸双工翻译</string>
+    <string name="tab_call">通话台</string>
+    <string name="tab_train">语料录入</string>
+    <string name="tab_kb">知识库</string>
+    <string name="tab_settings">声卡配置</string>
+</resources>

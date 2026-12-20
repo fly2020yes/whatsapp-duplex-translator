@@ -1,0 +1,40 @@
+# Secrets & local environment
+.env
+*.local.properties
+android-app/local.properties
+credentials.json
+
+# Runtime data & models
+data/
+*.onnx
+*.wav
+*.mp3
+*.m4a
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Android / Gradle build outputs & large third-party native AAR
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/app/libs/*.aar
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE / OS / local tooling & debug captures
+.claude/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+phoneb_*.png

@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp 外贸双工实时翻译台</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f5;
+      --border: #dfe3ea;
+      --text: #18202c;
+      --muted: #5f6c80;
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --purple: #5b4bb7;
+      --danger: #c83232;
+      --warn: #b45309;
+      --ok: #15803d;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 600; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .badge.ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .badge.warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .badge.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .badge.teal { background: #ccfbf1; color: #115e59; border-color: #5eead4; }
+    .badge.purple { background: #ede9fe; color: #4c1d95; border-color: #c4b5fd; }
+
+    nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav.tabs button {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    nav.tabs button.active {
+      background: var(--primary); color: #fff;
+    }
+    nav.tabs button:hover:not(.active) { background: var(--surface-2); color: var(--text); }
+
+    main { max-width: 1320px; margin: 18px auto 40px; padding: 0 18px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card h3 { margin: 12px 0 8px; font-size: 14px; font-weight: 600; }
+
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    button.btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500;
+      transition: background 0.15s;
+    }
+    button.btn:hover { background: var(--surface-2); }
+    button.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.btn.primary:hover { background: var(--primary-hover); }
+    button.btn.purple { background: var(--purple); color: #fff; border-color: var(--purple); }
+    button.btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.btn.sm { padding: 4px 9px; font-size: 12px; }
+
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px;
+      font-size: 13px; font-family: inherit; background: #fff; color: var(--text);
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+    .vu-wrap { margin-top: 8px; }
+    .vu-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+    .vu-track { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+    .vu-bar { height: 100%; width: 0%; background: var(--primary); transition: width 0.08s linear; }
+    .vu-bar.clip { background: var(--danger); }
+
+    .stream-box {
+      height: 410px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding: 4px 2px;
+    }
+    .utt {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #fcfcfd;
+    }
+    .utt.flagged { border-color: #f87171; background: #fff5f5; }
+    .utt-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+    .utt-src { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .utt-tgt { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .utt-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 600; color: var(--muted); font-size: 12px; }
+
+    .hint { font-size: 12px; color: var(--muted); }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; background: #18202c; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s; z-index: 99; max-width: 420px;
+    }
+    .toast.show { opacity: 1; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .stat-pill .num { font-size: 20px; font-weight: 600; color: var(--text); }
+    .stat-pill .lbl { font-size: 12px; color: var(--muted); }
+    .rec-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--danger);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>WhatsApp 外贸双工实时翻译台</h1>
+    <span id="hdr-mode" class="badge">已停止</span>
+    <span id="hdr-engine" class="badge">引擎加载中...</span>
+    <span id="hdr-ws" class="badge">WS 连接中</span>
+  </div>
+  <nav class="tabs">
+    <button class="active" data-tab="call">双工通话台</button>
+    <button data-tab="train">日常语料录入 & 标错复盘</button>
+    <button data-tab="kb">外贸知识库 & 档案</button>
+    <button data-tab="settings">双声卡 & 引擎配置</button>
+  </nav>
+</header>
+
+<main>
+  <!-- TAB 1: DUPLEX CALL CONSOLE -->
+  <section id="tab-call" class="tab-panel active">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div class="row">
+          <label class="inline">
+            <span class="hint">当前外贸档案：</span>
+            <select id="call-profile" style="width: 210px;"></select>
+          </label>
+          <button class="btn primary" id="btn-start-trans">启动全双工翻译</button>
+          <button class="btn" id="btn-start-loop">双声卡原声直通测试</button>
+          <button class="btn danger" id="btn-stop">停止</button>
+          <button class="btn" id="btn-clear-q">一键清播报队列</button>
+          <button class="btn" id="btn-clear-hist">清空对话上下文</button>
+        </div>
+        <div class="row">
+          <button class="btn sm" id="btn-mute-ab">静音 A→B</button>
+          <button class="btn sm" id="btn-mute-ba">静音 B→A</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px;">
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+          <div class="row" style="justify-content: space-between;">
+            <strong>声卡 1 ↔ 手机 A (WhatsApp 外商)</strong>
+            <span id="c1-state" class="badge">待机</span>
+          </div>
+          <div class="vu-wrap">
+            <div class="vu-label"><span>输入电平 (手机A耳机 → 声卡1麦)</span><span id="c1-in-db">-96 dB</span></div>
+            <div class="vu-track"><div id="c1-in-bar" class="vu-bar"></div></div>
+          </div>
+          <div class="vu-wrap">
+            <div class="vu-label"><span>输出电平 (声卡1耳机 → 手机A麦)</span><span id="c1-out-db">-96 dB</span></div>
+            <div class="vu-track"><div id="c1-out-bar" class="vu-bar"></div></div>
+          </div>
+        </div>
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+          <div class="row" style="justify-content: space-between;">
+            <strong>声卡 2 ↔ 手机 B (我方业务员)</strong>
+            <span id="c2-state" class="badge">待机</span>
+          </div>
+          <div class="vu-wrap">
+            <div class="vu-label"><span>输入电平 (手机B耳机 → 声卡2麦)</span><span id="c2-in-db">-96 dB</span></div>
+            <div class="vu-track"><div id="c2-in-bar" class="vu-bar"></div></div>
+          </div>
+          <div class="vu-wrap">
+            <div class="vu-label"><span>输出电平 (声卡2耳机 → 手机B麦)</span><span id="c2-out-db">-96 dB</span></div>
+            <div class="vu-track"><div id="c2-out-bar" class="vu-bar"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>A → B 实时字幕（外商 → 我方）</span>
+          <span id="ab-lang-badge" class="badge teal">en → zh</span>
+        </h2>
+        <div id="stream-ab" class="stream-box"></div>
+      </div>
+      <div class="card">
+        <h2>
+          <span>B → A 实时字幕（我方 → 外商）</span>
+          <span id="ba-lang-badge" class="badge purple">zh → en</span>
+        </h2>
+        <div id="stream-ba" class="stream-box"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>快速模拟通话测试（无需拿起手机即可测试热词纠偏、术语表与 TTS 路由）</h2>
+      <div class="row">
+        <select id="sim-channel" style="width: 180px;">
+          <option value="A_to_B">A → B (外商说话)</option>
+          <option value="B_to_A">B → A (我方说话)</option>
+        </select>
+        <input id="sim-text" type="text" style="flex: 1;" placeholder="例：What is your m o cute and eff oh bee Shenzhen price? 或：开模费和尾款见提单复印件" />
+        <label class="inline"><input type="checkbox" id="sim-play" /> 播报到目标声卡</label>
+        <button class="btn primary" id="btn-sim-send">发送测试</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: DAILY VOICE ANNOTATION & CALL ERROR REVIEW -->
+  <section id="tab-train" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>1. 日常录音 / 导入客户语音，并给出明确答案</h2>
+        <p class="hint" style="margin-top:0;">
+          平时遇到带口音的 WhatsApp 语音或行业行话，直接在这里录下来或拖入音频，填上明确的标准译法；保存后下一通电话立刻生效。
+        </p>
+
+        <div class="grid-3" style="margin-bottom: 10px;">
+          <label class="field">归属外贸档案
+            <select id="tr-profile"></select>
+          </label>
+          <label class="field">原语言
+            <select id="tr-src-lang">
+              <option value="en">英语 (en)</option>
+              <option value="zh">中文 (zh)</option>
+              <option value="es">西班牙语 (es)</option>
+              <option value="ar">阿拉伯语 (ar)</option>
+              <option value="fr">法语 (fr)</option>
+              <option value="de">德语 (de)</option>
+            </select>
+          </label>
+          <label class="field">目标语言
+            <select id="tr-tgt-lang">
+              <option value="zh">中文 (zh)</option>
+              <option value="en">英语 (en)</option>
+              <option value="es">西班牙语 (es)</option>
+              <option value="ar">阿拉伯语 (ar)</option>
+              <option value="fr">法语 (fr)</option>
+              <option value="de">德语 (de)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row" style="margin-bottom: 12px; padding: 10px; background: var(--surface-2); border-radius: 8px;">
+          <button class="btn danger" id="btn-rec-toggle">开始录音 (电脑麦克风)</button>
+          <span id="rec-status" class="hint">或直接选择/拖入 WAV / MP3 / OGG 语音文件：</span>
+          <input type="file" id="tr-file" accept=".wav,.mp3,.ogg,.m4a,.webm,.flac,audio/*" style="width: auto; border: none; background: transparent; padding: 0;" />
+        </div>
+
+        <div id="tr-audio-wrap" style="display:none; margin-bottom: 10px;">
+          <audio id="tr-audio-player" controls style="width: 100%; height: 36px;"></audio>
+          <div class="hint" id="tr-audio-meta"></div>
+        </div>
+
+        <input type="hidden" id="tr-audio-path" />
+        <input type="hidden" id="tr-call-log-id" />
+
+        <label class="field" style="margin-bottom: 8px;">
+          ASR 原始识别结果（保留错词，用于自动学习客户口音纠偏）
+          <textarea id="tr-asr-raw" placeholder="录音或上传后会自动识别；也可以手动输入客户常被听错的原文"></textarea>
+        </label>
+
+        <label class="field" style="margin-bottom: 8px;">
+          实际正确原文（把听错的专业词改对，会自动提取口音纠错建议）
+          <textarea id="tr-source-text" placeholder="输入这句话实际说的正确原文"></textarea>
+        </label>
+
+        <div id="tr-hw-suggest-box" style="display:none; margin-bottom: 10px; padding: 10px; border: 1px dashed var(--purple); border-radius: 8px; background: #faf8ff;">
+          <div style="font-size: 12px; font-weight: 600; color: var(--purple); margin-bottom: 6px;">自动检测到 ASR 错词差异（勾选后会同步写入热词/口音纠偏表）：</div>
+          <div id="tr-hw-suggest-list" class="row"></div>
+        </div>
+
+        <label class="field" style="margin-bottom: 8px;">
+          明确的标准翻译答案（以后遇到同类说法将优先按此标准翻）
+          <textarea id="tr-target-text" placeholder="输入最地道的外贸标准翻译答案"></textarea>
+        </label>
+
+        <div class="grid-2" style="margin-bottom: 8px;">
+          <label class="field">顺手提炼一个新行话/术语 — 原词（可选）
+            <input id="tr-gl-src" type="text" placeholder="例如：开模费 或 304SS" />
+          </label>
+          <label class="field">新行话/术语 — 标准译词（可选）
+            <input id="tr-gl-tgt" type="text" placeholder="例如：tooling cost 或 304 stainless steel" />
+          </label>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 12px;">
+          <label class="field">标签（逗号分隔）
+            <input id="tr-tags" type="text" placeholder="报价,FOB,印度口音" />
+          </label>
+          <label class="field">备注说明
+            <input id="tr-notes" type="text" placeholder="适用客户或语境说明" />
+          </label>
+        </div>
+
+        <div class="row">
+          <button class="btn primary" id="btn-tr-save">存入外贸知识库（立即生效）</button>
+          <button class="btn" id="btn-tr-suggest">重新检测口音错词</button>
+          <button class="btn" id="btn-tr-reset">清空表单</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>2. 通话中「标错」待复盘列表</span>
+          <button class="btn sm" id="btn-refresh-flags">刷新</button>
+        </h2>
+        <p class="hint" style="margin-top:0;">通话时随手点「标错」，挂断后在这里回听录音片段并载入左侧填入正确答案。</p>
+        <div id="flag-list" style="max-height: 490px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>3. 历史标准答案回归评测（验证知识库是否真正提准）</span>
+        <button class="btn purple" id="btn-run-eval">运行一键回归评测</button>
+      </h2>
+      <div id="eval-summary" class="hint" style="margin-bottom: 10px;">点击按钮，系统会把所有已录入的录音/标准答案样本重新跑一遍「口音纠偏 → 术语命中 → 翻译」，量化通过率。</div>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>ASR 原始输入</th>
+              <th>纠偏后原文</th>
+              <th>期望标准答案</th>
+              <th>当前引擎输出</th>
+              <th>命中术语</th>
+              <th>相似度</th>
+            </tr>
+          </thead>
+          <tbody id="eval-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: FOREIGN TRADE KNOWLEDGE BASE -->
+  <section id="tab-kb" class="tab-panel">
+    <div class="grid-4" style="margin-bottom: 16px;">
+      <div class="stat-pill"><div class="num" id="st-glossary">0</div><div class="lbl">术语与行话词典</div></div>
+      <div class="stat-pill"><div class="num" id="st-hotwords">0</div><div class="lbl">ASR 热词与口音纠偏</div></div>
+      <div class="stat-pill"><div class="num" id="st-memory">0</div><div class="lbl">录音标准答案句对</div></div>
+      <div class="stat-pill"><div class="num" id="st-tts">0</div><div class="lbl">TTS 缩写发音规则</div></div>
+    </div>
+
+    <div class="card">
+      <h2>客户 / 产品线档案管理（自动继承「通用外贸」基础词库）</h2>
+      <div class="row" style="margin-bottom: 12px;">
+        <label class="inline">查看档案：
+          <select id="kb-profile-filter" style="width: 220px;"></select>
+        </label>
+        <input id="new-prof-name" type="text" style="width: 200px;" placeholder="新档案名，如：LED照明 / 印度客户A" />
+        <input id="new-prof-ind" type="text" style="width: 160px;" placeholder="行业/品类" />
+        <input id="new-prof-desc" type="text" style="flex: 1; min-width: 180px;" placeholder="说明" />
+        <button class="btn primary" id="btn-add-prof">新建档案</button>
+      </div>
+      <div id="prof-list" class="row"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>术语与行话词典 (Glossary)</span>
+        <div class="row">
+          <button class="btn sm" id="btn-export-csv">导出 CSV</button>
+          <label class="btn sm" style="cursor:pointer;">导入 CSV <input type="file" id="import-csv-file" accept=".csv" style="display:none;" /></label>
+        </div>
+      </h2>
+      <div class="row" style="margin-bottom: 10px;">
+        <select id="gl-src-lang" style="width:90px;"><option value="zh">zh</option><option value="en">en</option></select>
+        <select id="gl-tgt-lang" style="width:90px;"><option value="en">en</option><option value="zh">zh</option></select>
+        <input id="gl-src" type="text" style="width:180px;" placeholder="原词（如：开模费）" />
+        <input id="gl-tgt" type="text" style="width:200px;" placeholder="标准译法（如：tooling cost）" />
+        <input id="gl-cat" type="text" style="width:130px;" placeholder="分类" value="报价与定制" />
+        <input id="gl-note" type="text" style="flex:1;" placeholder="行话说明" />
+        <button class="btn primary sm" id="btn-add-gl">添加</button>
+      </div>
+      <table>
+        <thead><tr><th>方向</th><th>原词</th><th>标准译法</th><th>分类</th><th>说明</th><th>操作</th></tr></thead>
+        <tbody id="kb-gl-body"></tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>ASR 热词与口音纠偏 (Hotwords)</h2>
+        <div class="row" style="margin-bottom: 10px;">
+          <select id="hw-lang" style="width:76px;"><option value="en">en</option><option value="zh">zh</option></select>
+          <input id="hw-wrong" type="text" style="width:140px;" placeholder="常错词(可空)" />
+          <input id="hw-right" type="text" style="width:140px;" placeholder="正确专业词" />
+          <input id="hw-note" type="text" style="flex:1;" placeholder="备注" />
+          <button class="btn primary sm" id="btn-add-hw">添加</button>
+        </div>
+        <table>
+          <thead><tr><th>语种</th><th>易错词</th><th>纠正为 / 热词</th><th>备注</th><th></th></tr></thead>
+          <tbody id="kb-hw-body"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>TTS 缩写与型号发音规则</h2>
+        <div class="row" style="margin-bottom: 10px;">
+          <select id="tts-lang" style="width:76px;"><option value="en">en</option><option value="zh">zh</option></select>
+          <input id="tts-term" type="text" style="width:110px;" placeholder="缩写(如 CIF)" />
+          <input id="tts-spoken" type="text" style="width:150px;" placeholder="读法(如 C I F)" />
+          <input id="tts-note" type="text" style="flex:1;" placeholder="备注" />
+          <button class="btn primary sm" id="btn-add-tts">添加</button>
+        </div>
+        <table>
+          <thead><tr><th>语种</th><th>原词</th><th>实际发音文本</th><th>备注</th><th></th></tr></thead>
+          <tbody id="kb-tts-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>标准答案句对库 (Translation Memory)</h2>
+      <table>
+        <thead><tr><th>方向</th><th>ASR 原文 / 校对原文</th><th>标准翻译答案</th><th>标签与录音</th><th></th></tr></thead>
+        <tbody id="kb-mem-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: SOUND CARDS & ENGINE SETTINGS -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <h2>
+        <span>双外置声卡绑定与电平校准（优先 Windows WASAPI）</span>
+        <div class="row">
+          <label class="inline"><input type="checkbox" id="cfg-show-all-dev" /> 显示所有音频 API</label>
+          <button class="btn sm" id="btn-refresh-dev">刷新声卡列表</button>
+        </div>
+      </h2>
+      <p class="hint" style="margin-top:0;">
+        接线提示：两台手机各接一根 4段 TRRS 一分二线，再交叉 3.5mm 公对公对接：手机耳机 → 声卡麦克风，声卡耳机 → 手机麦克风。输出软件增益建议从 0.15~0.25 起步，防止灌进手机麦破音。
+      </p>
+
+      <div class="grid-2">
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+          <h3>声卡 1 ↔ 手机 A (WhatsApp 外商)</h3>
+          <label class="field" style="margin-bottom:8px;">声卡 1 输入设备（接手机 A 耳机输出）
+            <select id="cfg-c1-in"></select>
+          </label>
+          <label class="field" style="margin-bottom:8px;">声卡 1 输出设备（接手机 A 麦克风输入）
+            <div class="row">
+              <select id="cfg-c1-out" style="flex:1;"></select>
+              <button class="btn sm" id="btn-tone-c1">播放定位测试音</button>
+            </div>
+          </label>
+          <div class="grid-2">
+            <label class="field">输入增益 (<span id="lbl-c1-ig">1.0</span>)
+              <input id="cfg-c1-ig" type="range" min="0.1" max="3.0" step="0.05" value="1.0" />
+            </label>
+            <label class="field">输出增益 (<span id="lbl-c1-og">0.25</span>)
+              <input id="cfg-c1-og" type="range" min="0.02" max="1.2" step="0.02" value="0.25" />
+            </label>
+          </div>
+        </div>
+
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+          <h3>声卡 2 ↔ 手机 B (我方手机 / 本地耳麦)</h3>
+          <label class="field" style="margin-bottom:8px;">声卡 2 输入设备（接手机 B 耳机输出）
+            <select id="cfg-c2-in"></select>
+          </label>
+          <label class="field" style="margin-bottom:8px;">声卡 2 输出设备（接手机 B 麦克风输入）
+            <div class="row">
+              <select id="cfg-c2-out" style="flex:1;"></select>
+              <button class="btn sm" id="btn-tone-c2">播放定位测试音</button>
+            </div>
+          </label>
+          <div class="grid-2">
+            <label class="field">输入增益 (<span id="lbl-c2-ig">1.0</span>)
+              <input id="cfg-c2-ig" type="range" min="0.1" max="3.0" step="0.05" value="1.0" />
+            </label>
+            <label class="field">输出增益 (<span id="lbl-c2-og">0.25</span>)
+              <input id="cfg-c2-og" type="range" min="0.02" max="1.2" step="0.02" value="0.25" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>语言方向、VAD 切句与防串音参数</h2>
+      <div class="grid-4">
+        <label class="field">A→B 原语言 (外商)<input id="cfg-ab-src" type="text" /></label>
+        <label class="field">A→B 目标语言 (我方)<input id="cfg-ab-tgt" type="text" /></label>
+        <label class="field">B→A 原语言 (我方)<input id="cfg-ba-src" type="text" /></label>
+        <label class="field">B→A 目标语言 (外商)<input id="cfg-ba-tgt" type="text" /></label>
+        <label class="field">VAD 能量门限 (0.005~0.1)<input id="cfg-vad-th" type="number" step="0.002" /></label>
+        <label class="field">播报期防串音抬高倍数<input id="cfg-vad-duck" type="number" step="0.1" /></label>
+        <label class="field">停顿切句时长 (ms)<input id="cfg-vad-sil" type="number" step="50" /></label>
+        <label class="field">自动保存每句 WAV 切片
+          <select id="cfg-rec-clips"><option value="true">开启（推荐）</option><option value="false">关闭</option></select>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>ASR / LLM 翻译 / TTS 引擎配置</span>
+        <div class="row">
+          <button class="btn sm primary" data-preset="siliconflow_ds">推荐：硅基流动 + DeepSeek + Edge-TTS</button>
+          <button class="btn sm" data-preset="dashscope_ds">备选：阿里百炼 + DeepSeek + Edge-TTS</button>
+          <button class="btn sm" data-preset="demo">离线演示 (Demo)</button>
+        </div>
+      </h2>
+      <p class="hint" style="margin-top:0;">
+        推荐将密钥放在项目根目录的 <code>.env</code> 文件（参考 <code>.env.example</code>），留空下方 API Key 时自动读取环境变量；DeepSeek 已开启流式分句并发合成，长句首音延迟更低。
+      </p>
+      <div class="grid-3">
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+          <h3 style="display:flex;justify-content:space-between;align-items:center;">
+            <span>语音识别 (ASR)</span>
+            <span id="asr-key-badge" class="badge">密钥状态</span>
+          </h3>
+          <label class="field" style="margin-bottom:8px;">引擎厂商
+            <select id="cfg-asr-prov">
+              <option value="siliconflow">siliconflow (硅基流动 SenseVoiceSmall)</option>
+              <option value="dashscope">dashscope (阿里百炼 qwen3-asr-flash)</option>
+              <option value="openai_compat">openai_compat (OpenAI / Groq 兼容)</option>
+              <option value="demo">demo (离线演示)</option>
+            </select>
+          </label>
+          <label class="field" style="margin-bottom:8px;">Base URL<input id="cfg-asr-url" type="text" /></label>
+          <label class="field" style="margin-bottom:8px;">API Key（留空自动读 .env）<input id="cfg-asr-key" type="password" placeholder="已配置 .env 可留空" /></label>
+          <label class="field">模型名<input id="cfg-asr-model" type="text" /></label>
+        </div>
+
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+          <h3 style="display:flex;justify-content:space-between;align-items:center;">
+            <span>外贸 RAG 翻译 (LLM)</span>
+            <span id="llm-key-badge" class="badge">密钥状态</span>
+          </h3>
+          <label class="field" style="margin-bottom:8px;">引擎厂商
+            <select id="cfg-llm-prov">
+              <option value="deepseek">deepseek (DeepSeek 流式分句)</option>
+              <option value="openai_compat">openai_compat (OpenAI / 通义 / Ollama)</option>
+              <option value="demo">demo (离线知识库演示)</option>
+            </select>
+          </label>
+          <label class="field" style="margin-bottom:8px;">Base URL<input id="cfg-llm-url" type="text" /></label>
+          <label class="field" style="margin-bottom:8px;">API Key（留空自动读 .env）<input id="cfg-llm-key" type="password" placeholder="已配置 .env 可留空" /></label>
+          <label class="field">模型名<input id="cfg-llm-model" type="text" /></label>
+        </div>
+
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 12px;">
+          <h3 style="display:flex;justify-content:space-between;align-items:center;">
+            <span>语音合成 (TTS)</span>
+            <span id="tts-key-badge" class="badge ok">免费免密</span>
+          </h3>
+          <label class="field" style="margin-bottom:8px;">引擎厂商
+            <select id="cfg-tts-prov">
+              <option value="edge_tts">edge_tts (Edge-TTS 免费神经语音)</option>
+              <option value="openai_compat">openai_compat (OpenAI / 兼容 TTS)</option>
+              <option value="demo">demo (提示音测试)</option>
+            </select>
+          </label>
+          <label class="field" style="margin-bottom:8px;">中文音色 (Edge-TTS)<input id="cfg-tts-vzh" type="text" /></label>
+          <label class="field" style="margin-bottom:8px;">英文音色 (Edge-TTS)<input id="cfg-tts-ven" type="text" /></label>
+          <label class="field" style="margin-bottom:8px;">语速微调 (如 +8%、+0%、-5%)<input id="cfg-tts-rate" type="text" placeholder="+8%" /></label>
+          <details style="margin-top:6px;">
+            <summary class="hint" style="cursor:pointer;">OpenAI 兼容 TTS 选项（仅 openai_compat 需填）</summary>
+            <label class="field" style="margin-top:6px;margin-bottom:6px;">Base URL<input id="cfg-tts-url" type="text" /></label>
+            <label class="field">API Key<input id="cfg-tts-key" type="password" /></label>
+          </details>
+        </div>
+      </div>
+      <div class="row" style="margin-top: 14px;">
+        <button class="btn primary" id="btn-save-cfg">保存并立即生效</button>
+        <button class="btn teal" id="btn-test-all">一键测试全部引擎连通性与延迟</button>
+        <button class="btn sm" id="btn-test-asr">单测 ASR</button>
+        <button class="btn sm" id="btn-test-llm">单测 DeepSeek</button>
+        <button class="btn sm" id="btn-test-tts">单测 Edge-TTS</button>
+      </div>
+      <div id="engine-test-result" style="display:none; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let appConfig = null;
+let profiles = [];
+let muteState = { A_to_B: false, B_to_A: false };
+let ws = null;
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const j = await res.json(); detail = j.detail || JSON.stringify(j); } catch {}
+    throw new Error(detail);
+  }
+  const ct = res.headers.get('content-type') || '';
+  return ct.includes('application/json') ? res.json() : res.text();
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'kb') loadKB();
+    if (btn.dataset.tab === 'train') loadFlaggedLogs();
+    if (btn.dataset.tab === 'settings') loadAudioDevices();
+  });
+});
+
+// ---------- WebSocket & Telemetry ----------
+function dbToPct(db) {
+  return Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+}
+
+function updateVU(prefix, card) {
+  $(prefix + '-in-db').textContent = `${card.input_rms_db} dB${card.input_clipping ? ' 过载!' : ''}`;
+  const inBar = $(prefix + '-in-bar');
+  inBar.style.width = dbToPct(card.input_rms_db) + '%';
+  inBar.classList.toggle('clip', !!card.input_clipping);
+
+  $(prefix + '-out-db').textContent = `${card.output_rms_db} dB${card.output_clipping ? ' 过载!' : ''}`;
+  const outBar = $(prefix + '-out-bar');
+  outBar.style.width = dbToPct(card.output_rms_db) + '%';
+  outBar.classList.toggle('clip', !!card.output_clipping);
+
+  const st = $(prefix + '-state');
+  if (!card.running) { st.textContent = '待机'; st.className = 'badge'; }
+  else if (card.is_playing) { st.textContent = '播报中 (防串音抬升)'; st.className = 'badge warn'; }
+  else { st.textContent = '监听中'; st.className = 'badge ok'; }
+}
+
+function renderKeyBadge(elId, provider, source) {
+  const el = $(elId);
+  if (!el) return;
+  if (provider === 'demo') { el.textContent = '离线模式'; el.className = 'badge'; return; }
+  if (provider === 'edge_tts') { el.textContent = '免费免密'; el.className = 'badge ok'; return; }
+  if (source && source.startsWith('env:')) {
+    el.textContent = '已读 ' + source.slice(4);
+    el.className = 'badge ok';
+  } else if (source === 'config') {
+    el.textContent = '页面已填 Key';
+    el.className = 'badge ok';
+  } else {
+    el.textContent = '未配置 Key';
+    el.className = 'badge danger';
+  }
+}
+
+function renderStatus(st) {
+  const m = $('hdr-mode');
+  if (st.mode === 'translating') { m.textContent = '双工翻译运行中'; m.className = 'badge ok'; }
+  else if (st.mode === 'loopback') { m.textContent = '双声卡原声直通中'; m.className = 'badge warn'; }
+  else { m.textContent = '已停止'; m.className = 'badge'; }
+
+  if (st.engines) {
+    $('hdr-engine').textContent = `ASR:${st.engines.asr} · LLM:${st.engines.llm} · TTS:${st.engines.tts}`;
+    renderKeyBadge('asr-key-badge', st.engines.asr, st.engines.asr_key_source);
+    renderKeyBadge('llm-key-badge', st.engines.llm, st.engines.llm_key_source);
+    renderKeyBadge('tts-key-badge', st.engines.tts, st.engines.tts_key_source);
+  }
+  if (st.a_to_b) {
+    $('ab-lang-badge').textContent = `${st.a_to_b.source_lang} → ${st.a_to_b.target_lang}`;
+    muteState.A_to_B = st.a_to_b.muted;
+    $('btn-mute-ab').textContent = st.a_to_b.muted ? '已静音 A→B (点此恢复)' : '静音 A→B';
+  }
+  if (st.b_to_a) {
+    $('ba-lang-badge').textContent = `${st.b_to_a.source_lang} → ${st.b_to_a.target_lang}`;
+    muteState.B_to_A = st.b_to_a.muted;
+    $('btn-mute-ba').textContent = st.b_to_a.muted ? '已静音 B→A (点此恢复)' : '静音 B→A';
+  }
+  if (st.card1) updateVU('c1', st.card1);
+  if (st.card2) updateVU('c2', st.card2);
+}
+
+function prependUtterance(evt) {
+  const log = evt.log;
+  const box = log.channel === 'A_to_B' ? $('stream-ab') : $('stream-ba');
+  const div = document.createElement('div');
+  div.className = 'utt' + (log.flagged ? ' flagged' : '');
+  div.dataset.logId = log.id;
+
+  const fixes = (evt.applied_hotword_fixes || []).map(f => `<span class="badge purple">纠偏 ${esc(f.wrong)}→${esc(f.correct)}</span>`).join('');
+  const terms = (log.matched_terms || []).map(t => `<span class="badge teal">${esc(t.source_term)}→${esc(t.target_term)}</span>`).join('');
+  const exact = evt.exact_memory_hit ? `<span class="badge ok">命中标准答案库</span>` : '';
+  const audioHtml = log.audio_path ? `<audio controls preload="none" src="/api/clips/${encodeURIComponent(log.audio_path)}" style="height:26px; width:170px;"></audio>` : '';
+  const t = evt.timings;
+  const timingText = t
+    ? `首音 ${t.first_audio_ms}ms (ASR ${t.asr_ms} / LLM ${t.llm_ms} / TTS ${t.tts_ms})`
+    : `${log.latency_ms}ms`;
+
+  div.innerHTML = `
+    <div class="utt-meta">
+      <span>#${log.id} · ${esc(log.created_at.slice(11, 19))} · ${timingText}</span>
+      <div class="row" style="gap:6px;">
+        ${audioHtml}
+        <button class="btn sm flag-btn">${log.flagged ? '已标错' : '标错'}</button>
+      </div>
+    </div>
+    <div class="utt-src">${log.asr_raw !== log.asr_corrected ? `<del>${esc(log.asr_raw)}</del> → ` : ''}${esc(log.asr_corrected)}</div>
+    <div class="utt-tgt">${esc(log.translated_text)}</div>
+    <div class="utt-tags">${exact}${fixes}${terms}</div>
+  `;
+  div.querySelector('.flag-btn').addEventListener('click', async (e) => {
+    const next = !div.classList.contains('flagged');
+    await api(`/api/call-logs/${log.id}/flag`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({flagged: next})
+    });
+    div.classList.toggle('flagged', next);
+    e.target.textContent = next ? '已标错' : '标错';
+    toast(next ? '已标记为翻错，挂断后可在「标错复盘」中录入正确答案' : '已取消标错');
+  });
+  box.prepend(div);
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws`);
+  ws.onopen = () => { $('hdr-ws').textContent = 'WS 已连接'; $('hdr-ws').className = 'badge ok'; };
+  ws.onclose = () => {
+    $('hdr-ws').textContent = 'WS 重连中...'; $('hdr-ws').className = 'badge warn';
+    setTimeout(connectWS, 1500);
+  };
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'status') renderStatus(msg.status);
+    else if (msg.type === 'telemetry') {
+      updateVU('c1', msg.card1);
+      updateVU('c2', msg.card2);
+    } else if (msg.type === 'utterance') {
+      prependUtterance(msg);
+    } else if (msg.type === 'echo_suppressed') {
+      toast(`已自动拦截回声 (${msg.channel}): ${msg.text.slice(0, 30)}`);
+    } else if (msg.type === 'error') {
+      toast(msg.message);
+    }
+  };
+}
+
+// ---------- Profiles & Config ----------
+async function loadProfiles() {
+  profiles = await api('/api/kb/profiles');
+  for (const selId of ['call-profile', 'tr-profile', 'kb-profile-filter']) {
+    const sel = $(selId);
+    const cur = sel.value || String(appConfig?.channels?.active_profile_id || 1);
+    sel.innerHTML = profiles.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    sel.value = cur;
+  }
+  $('prof-list').innerHTML = profiles.map(p => `
+    <span class="badge ${p.id === 1 ? 'teal' : ''}">
+      #${p.id} ${esc(p.name)} ${p.industry ? '('+esc(p.industry)+')' : ''}
+      ${p.id !== 1 ? `<a href="#" data-del-prof="${p.id}" style="color:var(--danger);text-decoration:none;margin-left:6px;">×</a>` : ''}
+    </span>
+  `).join('');
+  document.querySelectorAll('[data-del-prof]').forEach(a => {
+    a.onclick = async (e) => {
+      e.preventDefault();
+      if (!confirm('确认删除该档案及其专属词条？')) return;
+      await api(`/api/kb/profiles/${a.dataset.delProf}`, {method: 'DELETE'});
+      await loadProfiles();
+      loadKB();
+      toast('档案已删除');
+    };
+  });
+}
+
+async function loadConfig() {
+  appConfig = await api('/api/config');
+  $('call-profile').value = String(appConfig.channels.active_profile_id);
+  $('tr-profile').value = String(appConfig.channels.active_profile_id);
+  $('kb-profile-filter').value = String(appConfig.channels.active_profile_id);
+
+  $('cfg-c1-ig').value = appConfig.audio.card1_input_gain; $('lbl-c1-ig').textContent = appConfig.audio.card1_input_gain;
+  $('cfg-c1-og').value = appConfig.audio.card1_output_gain; $('lbl-c1-og').textContent = appConfig.audio.card1_output_gain;
+  $('cfg-c2-ig').value = appConfig.audio.card2_input_gain; $('lbl-c2-ig').textContent = appConfig.audio.card2_input_gain;
+  $('cfg-c2-og').value = appConfig.audio.card2_output_gain; $('lbl-c2-og').textContent = appConfig.audio.card2_output_gain;
+
+  $('cfg-ab-src').value = appConfig.channels.a_to_b_source_lang;
+  $('cfg-ab-tgt').value = appConfig.channels.a_to_b_target_lang;
+  $('cfg-ba-src').value = appConfig.channels.b_to_a_source_lang;
+  $('cfg-ba-tgt').value = appConfig.channels.b_to_a_target_lang;
+  $('cfg-vad-th').value = appConfig.vad.energy_threshold;
+  $('cfg-vad-duck').value = appConfig.vad.ducking_multiplier;
+  $('cfg-vad-sil').value = appConfig.vad.silence_ms;
+  $('cfg-rec-clips').value = String(appConfig.channels.record_clips);
+
+  $('cfg-asr-prov').value = appConfig.engines.asr_provider;
+  $('cfg-asr-url').value = appConfig.engines.asr_base_url;
+  $('cfg-asr-key').value = appConfig.engines.asr_api_key;
+  $('cfg-asr-model').value = appConfig.engines.asr_model;
+
+  $('cfg-llm-prov').value = appConfig.engines.llm_provider;
+  $('cfg-llm-url').value = appConfig.engines.llm_base_url;
+  $('cfg-llm-key').value = appConfig.engines.llm_api_key;
+  $('cfg-llm-model').value = appConfig.engines.llm_model;
+
+  $('cfg-tts-prov').value = appConfig.engines.tts_provider;
+  $('cfg-tts-url').value = appConfig.engines.tts_base_url;
+  $('cfg-tts-key').value = appConfig.engines.tts_api_key;
+  $('cfg-tts-vzh').value = appConfig.engines.tts_voice_zh;
+  $('cfg-tts-ven').value = appConfig.engines.tts_voice_en;
+  $('cfg-tts-rate').value = appConfig.engines.tts_rate || '+8%';
+}
+
+async function loadAudioDevices() {
+  const showAll = $('cfg-show-all-dev').checked;
+  const data = await api(`/api/audio/devices?show_all=${showAll}`);
+  const fill = (selId, list, currentVal) => {
+    const sel = $(selId);
+    sel.innerHTML = `<option value="">-- 未绑定 --</option>` + list.map(d =>
+      `<option value="${d.id}">#${d.id} ${esc(d.name)} [${esc(d.host_api)}, ${d.default_samplerate}Hz]</option>`
+    ).join('');
+    sel.value = currentVal === null || currentVal === undefined ? '' : String(currentVal);
+  };
+  fill('cfg-c1-in', data.inputs, appConfig.audio.card1_input_device);
+  fill('cfg-c1-out', data.outputs, appConfig.audio.card1_output_device);
+  fill('cfg-c2-in', data.inputs, appConfig.audio.card2_input_device);
+  fill('cfg-c2-out', data.outputs, appConfig.audio.card2_output_device);
+}
+
+async function saveConfigFromUI() {
+  const parseDev = (v) => v === '' ? null : Number(v);
+  appConfig.audio.card1_input_device = parseDev($('cfg-c1-in').value);
+  appConfig.audio.card1_output_device = parseDev($('cfg-c1-out').value);
+  appConfig.audio.card1_input_gain = Number($('cfg-c1-ig').value);
+  appConfig.audio.card1_output_gain = Number($('cfg-c1-og').value);
+  appConfig.audio.card2_input_device = parseDev($('cfg-c2-in').value);
+  appConfig.audio.card2_output_device = parseDev($('cfg-c2-out').value);
+  appConfig.audio.card2_input_gain = Number($('cfg-c2-ig').value);
+  appConfig.audio.card2_output_gain = Number($('cfg-c2-og').value);
+
+  appConfig.channels.active_profile_id = Number($('call-profile').value) || 1;
+  appConfig.channels.a_to_b_source_lang = $('cfg-ab-src').value.trim() || 'en';
+  appConfig.channels.a_to_b_target_lang = $('cfg-ab-tgt').value.trim() || 'zh';
+  appConfig.channels.b_to_a_source_lang = $('cfg-ba-src').value.trim() || 'zh';
+  appConfig.channels.b_to_a_target_lang = $('cfg-ba-tgt').value.trim() || 'en';
+  appConfig.channels.record_clips = $('cfg-rec-clips').value === 'true';
+
+  appConfig.vad.energy_threshold = Number($('cfg-vad-th').value);
+  appConfig.vad.ducking_multiplier = Number($('cfg-vad-duck').value);
+  appConfig.vad.silence_ms = Number($('cfg-vad-sil').value);
+
+  appConfig.engines.asr_provider = $('cfg-asr-prov').value;
+  appConfig.engines.asr_base_url = $('cfg-asr-url').value.trim();
+  appConfig.engines.asr_api_key = $('cfg-asr-key').value.trim();
+  appConfig.engines.asr_model = $('cfg-asr-model').value.trim();
+
+  appConfig.engines.llm_provider = $('cfg-llm-prov').value;
+  appConfig.engines.llm_base_url = $('cfg-llm-url').value.trim();
+  appConfig.engines.llm_api_key = $('cfg-llm-key').value.trim();
+  appConfig.engines.llm_model = $('cfg-llm-model').value.trim();
+
+  appConfig.engines.tts_provider = $('cfg-tts-prov').value;
+  appConfig.engines.tts_base_url = $('cfg-tts-url').value.trim();
+  appConfig.engines.tts_api_key = $('cfg-tts-key').value.trim();
+  appConfig.engines.tts_voice_zh = $('cfg-tts-vzh').value.trim();
+  appConfig.engines.tts_voice_en = $('cfg-tts-ven').value.trim();
+  appConfig.engines.tts_rate = $('cfg-tts-rate').value.trim() || '+8%';
+
+  const resp = await api('/api/config', {
+    method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(appConfig)
+  });
+  appConfig = resp.config;
+  renderStatus(resp.status);
+  toast('配置已保存并立即生效');
+}
+
+// ---------- Call Controls ----------
+$('call-profile').onchange = async () => {
+  appConfig.channels.active_profile_id = Number($('call-profile').value);
+  await api('/api/config', {method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(appConfig)});
+  toast('已切换外贸档案，新术语库即时生效');
+};
+$('btn-start-trans').onclick = async () => {
+  try { renderStatus((await api('/api/bridge/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mode:'translating'})})).status); toast('全双工翻译已启动'); }
+  catch (e) { toast(e.message); }
+};
+$('btn-start-loop').onclick = async () => {
+  try { renderStatus((await api('/api/bridge/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mode:'loopback'})})).status); toast('双声卡原声直通测试已开启'); }
+  catch (e) { toast(e.message); }
+};
+$('btn-stop').onclick = async () => {
+  renderStatus((await api('/api/bridge/stop', {method:'POST'})).status);
+  toast('双工通道已停止');
+};
+$('btn-clear-q').onclick = async () => { await api('/api/bridge/clear-queues', {method:'POST'}); toast('已清空双路播报队列'); };
+$('btn-clear-hist').onclick = async () => { await api('/api/bridge/clear-history', {method:'POST'}); toast('已清空共享对话上下文'); };
+$('btn-mute-ab').onclick = async () => {
+  const res = await api('/api/bridge/mute', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({channel_id:'A_to_B', muted: !muteState.A_to_B})});
+  renderStatus(res.status);
+};
+$('btn-mute-ba').onclick = async () => {
+  const res = await api('/api/bridge/mute', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({channel_id:'B_to_A', muted: !muteState.B_to_A})});
+  renderStatus(res.status);
+};
+$('btn-sim-send').onclick = async () => {
+  const text = $('sim-text').value.trim();
+  if (!text) return;
+  try {
+    await api('/api/bridge/simulate', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({channel_id: $('sim-channel').value, text, play_to_card: $('sim-play').checked})
+    });
+    $('sim-text').value = '';
+  } catch (e) { toast('模拟测试失败: ' + e.message); }
+};
+
+// ---------- Browser WAV Recorder + Daily Annotation ----------
+let recCtx = null, recStream = null, recNode = null, recChunks = [], recRate = 16000, isRecording = false;
+
+function encodeWAV(samples, sampleRate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeStr(36, 'data'); view.setUint32(40, samples.length * 2, true);
+  let off = 44;
+  for (let i = 0; i < samples.length; i++, off += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return new Blob([buf], {type: 'audio/wav'});
+}
+
+async function analyzeAudioBlob(blob, filename) {
+  const fd = new FormData();
+  fd.append('file', blob, filename);
+  fd.append('source_lang', $('tr-src-lang').value);
+  fd.append('target_lang', $('tr-tgt-lang').value);
+  fd.append('profile_id', $('tr-profile').value || '1');
+  toast('正在识别并预翻译录音...');
+  const res = await api('/api/train/analyze-audio', {method: 'POST', body: fd});
+  $('tr-audio-path').value = res.audio_path;
+  $('tr-audio-wrap').style.display = 'block';
+  $('tr-audio-player').src = `/api/clips/${encodeURIComponent(res.audio_path)}`;
+  $('tr-audio-meta').textContent = `已保存录音 ${res.audio_path} (${res.duration_sec}s) · 命中术语 ${res.matched_glossary.length} 个`;
+  $('tr-asr-raw').value = res.asr_raw;
+  $('tr-source-text').value = res.asr_corrected;
+  $('tr-target-text').value = res.predicted_translation;
+  await refreshHotwordSuggestions();
+  toast('识别完成，请校对原文并填写明确标准译文');
+}
+
+$('btn-rec-toggle').onclick = async () => {
+  if (!isRecording) {
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({audio: true});
+      recCtx = new (window.AudioContext || window.webkitAudioContext)();
+      recRate = recCtx.sampleRate;
+      const src = recCtx.createMediaStreamSource(recStream);
+      recNode = recCtx.createScriptProcessor(4096, 1, 1);
+      recChunks = [];
+      recNode.onaudioprocess = (e) => recChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(recNode); recNode.connect(recCtx.destination);
+      isRecording = true;
+      $('btn-rec-toggle').textContent = '停止录音并识别';
+      $('rec-status').innerHTML = '<span class="rec-dot"></span> 正在录音...';
+    } catch (e) { toast('无法打开麦克风: ' + e.message); }
+  } else {
+    isRecording = false;
+    recNode.disconnect(); recStream.getTracks().forEach(t => t.stop()); await recCtx.close();
+    $('btn-rec-toggle').textContent = '开始录音 (电脑麦克风)';
+    $('rec-status').textContent = '录音已停止，正在处理...';
+    const totalLen = recChunks.reduce((a, b) => a + b.length, 0);
+    const merged = new Float32Array(totalLen);
+    let pos = 0; for (const c of recChunks) { merged.set(c, pos); pos += c.length; }
+    const wavBlob = encodeWAV(merged, recRate);
+    try { await analyzeAudioBlob(wavBlob, 'mic_recording.wav'); }
+    catch (e) { toast('识别失败: ' + e.message); }
+    $('rec-status').textContent = '或直接选择/拖入 WAV / MP3 / OGG 语音文件：';
+  }
+};
+
+$('tr-file').onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try { await analyzeAudioBlob(f, f.name); }
+  catch (err) { toast('上传分析失败: ' + err.message); }
+  e.target.value = '';
+};
+
+async function refreshHotwordSuggestions() {
+  const raw = $('tr-asr-raw').value.trim();
+  const cor = $('tr-source-text').value.trim();
+  if (!raw || !cor || raw.toLowerCase() === cor.toLowerCase()) {
+    $('tr-hw-suggest-box').style.display = 'none';
+    $('tr-hw-suggest-list').innerHTML = '';
+    return;
+  }
+  const res = await api('/api/train/suggest-hotwords', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({asr_raw: raw, source_text: cor})
+  });
+  if (!res.suggestions.length) {
+    $('tr-hw-suggest-box').style.display = 'none';
+    return;
+  }
+  $('tr-hw-suggest-box').style.display = 'block';
+  $('tr-hw-suggest-list').innerHTML = res.suggestions.map((s, i) => `
+    <label class="inline badge purple">
+      <input type="checkbox" checked class="hw-sug-chk" data-wrong="${esc(s.wrong_phrase)}" data-right="${esc(s.correct_term)}" />
+      ${esc(s.wrong_phrase)} → ${esc(s.correct_term)}
+    </label>
+  `).join('');
+}
+
+$('tr-source-text').addEventListener('blur', refreshHotwordSuggestions);
+$('btn-tr-suggest').onclick = refreshHotwordSuggestions;
+
+function resetTrainForm() {
+  $('tr-audio-path').value = '';
+  $('tr-call-log-id').value = '';
+  $('tr-audio-wrap').style.display = 'none';
+  $('tr-asr-raw').value = '';
+  $('tr-source-text').value = '';
+  $('tr-target-text').value = '';
+  $('tr-gl-src').value = '';
+  $('tr-gl-tgt').value = '';
+  $('tr-tags').value = '';
+  $('tr-notes').value = '';
+  $('tr-hw-suggest-box').style.display = 'none';
+}
+$('btn-tr-reset').onclick = resetTrainForm;
+
+$('btn-tr-save').onclick = async () => {
+  const source_text = $('tr-source-text').value.trim();
+  const target_text = $('tr-target-text').value.trim();
+  if (!source_text || !target_text) { toast('请填写实际正确原文和明确的标准翻译答案'); return; }
+  const hotwords_to_add = [];
+  document.querySelectorAll('.hw-sug-chk:checked').forEach(chk => {
+    hotwords_to_add.push({wrong_phrase: chk.dataset.wrong, correct_term: chk.dataset.right});
+  });
+  const glossary_to_add = [];
+  if ($('tr-gl-src').value.trim() && $('tr-gl-tgt').value.trim()) {
+    glossary_to_add.push({source_term: $('tr-gl-src').value.trim(), target_term: $('tr-gl-tgt').value.trim()});
+  }
+  const callLogId = $('tr-call-log-id').value ? Number($('tr-call-log-id').value) : null;
+  try {
+    const res = await api('/api/train/save', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        profile_id: Number($('tr-profile').value) || 1,
+        source_lang: $('tr-src-lang').value,
+        target_lang: $('tr-tgt-lang').value,
+        asr_raw: $('tr-asr-raw').value.trim(),
+        source_text, target_text,
+        audio_path: $('tr-audio-path').value,
+        tags: $('tr-tags').value.trim(),
+        notes: $('tr-notes').value.trim(),
+        source_type: callLogId ? 'call_fix' : 'daily',
+        hotwords_to_add, glossary_to_add, call_log_id: callLogId
+      })
+    });
+    toast(`已存入知识库！新增句对 #${res.memory.id}，热词 ${res.added_hotwords.length} 条，术语 ${res.added_glossary.length} 条`);
+    resetTrainForm();
+    loadFlaggedLogs();
+  } catch (e) { toast('保存失败: ' + e.message); }
+};
+
+async function loadFlaggedLogs() {
+  const logs = await api('/api/call-logs?flagged_only=true&limit=60');
+  const box = $('flag-list');
+  if (!logs.length) {
+    box.innerHTML = '<div class="hint">暂无标错记录。通话中点击任意字幕旁的「标错」按钮即可收集到这里。</div>';
+    return;
+  }
+  box.innerHTML = logs.map(l => `
+    <div class="utt ${l.reviewed ? '' : 'flagged'}">
+      <div class="utt-meta">
+        <span>#${l.id} · ${l.channel} (${l.source_lang}→${l.target_lang}) · ${l.reviewed ? '已复盘' : '待复盘'}</span>
+        <button class="btn sm primary" data-load-flag="${l.id}">载入左侧修正</button>
+      </div>
+      ${l.audio_path ? `<audio controls preload="none" src="/api/clips/${encodeURIComponent(l.audio_path)}" style="width:100%;height:28px;margin-bottom:6px;"></audio>` : ''}
+      <div class="utt-src">ASR: ${esc(l.asr_raw)}</div>
+      <div class="utt-tgt">原译文: ${esc(l.translated_text)}</div>
+    </div>
+  `).join('');
+  box.querySelectorAll('[data-load-flag]').forEach(btn => {
+    btn.onclick = () => {
+      const l = logs.find(x => x.id === Number(btn.dataset.loadFlag));
+      if (!l) return;
+      $('tr-profile').value = String(l.profile_id);
+      $('tr-src-lang').value = l.source_lang;
+      $('tr-tgt-lang').value = l.target_lang;
+      $('tr-asr-raw').value = l.asr_raw;
+      $('tr-source-text').value = l.asr_corrected || l.asr_raw;
+      $('tr-target-text').value = l.translated_text;
+      $('tr-audio-path').value = l.audio_path || '';
+      $('tr-call-log-id').value = String(l.id);
+      if (l.audio_path) {
+        $('tr-audio-wrap').style.display = 'block';
+        $('tr-audio-player').src = `/api/clips/${encodeURIComponent(l.audio_path)}`;
+        $('tr-audio-meta').textContent = `通话录音切片 #${l.id} (${l.audio_path})`;
+      } else {
+        $('tr-audio-wrap').style.display = 'none';
+      }
+      refreshHotwordSuggestions();
+      toast('已载入左侧标注台，请填写正确答案后保存');
+    };
+  });
+}
+$('btn-refresh-flags').onclick = loadFlaggedLogs;
+
+$('btn-run-eval').onclick = async () => {
+  const pid = Number($('tr-profile').value) || 1;
+  toast('正在运行历史标准答案回归评测...');
+  const res = await api('/api/train/regression', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({profile_id: pid})
+  });
+  $('eval-summary').innerHTML = `共评测 <strong>${res.total}</strong> 条标准答案，通过 <strong>${res.passed}</strong> 条，平均相似度 <strong>${(res.avg_similarity * 100).toFixed(1)}%</strong>`;
+  $('eval-tbody').innerHTML = res.items.map(it => `
+    <tr>
+      <td>#${it.id}</td>
+      <td>${esc(it.asr_raw)}</td>
+      <td>${esc(it.asr_corrected)}</td>
+      <td>${esc(it.expected)}</td>
+      <td>${esc(it.predicted)}</td>
+      <td>${it.matched_terms.map(t => `<span class="badge teal">${esc(t)}</span>`).join(' ')}</td>
+      <td><span class="badge ${it.passed ? 'ok' : 'danger'}">${(it.similarity * 100).toFixed(0)}%</span></td>
+    </tr>
+  `).join('');
+};
+
+// ---------- Knowledge Base CRUD ----------
+async function loadKB() {
+  const pid = Number($('kb-profile-filter').value) || 1;
+  const [stats, gl, hw, mem, tts] = await Promise.all([
+    api(`/api/kb/stats?profile_id=${pid}`),
+    api(`/api/kb/glossary?profile_id=${pid}`),
+    api(`/api/kb/hotwords?profile_id=${pid}`),
+    api(`/api/kb/memory?profile_id=${pid}`),
+    api(`/api/kb/tts?profile_id=${pid}`),
+  ]);
+  $('st-glossary').textContent = stats.glossary;
+  $('st-hotwords').textContent = stats.hotwords;
+  $('st-memory').textContent = stats.memory;
+  $('st-tts').textContent = stats.tts_rules;
+
+  $('kb-gl-body').innerHTML = gl.map(r => `
+    <tr>
+      <td>${r.source_lang}→${r.target_lang}</td>
+      <td><strong>${esc(r.source_term)}</strong></td>
+      <td>${esc(r.target_term)}</td>
+      <td><span class="badge">${esc(r.category)}</span></td>
+      <td class="hint">${esc(r.notes)}</td>
+      <td><button class="btn sm" onclick="delKB('glossary', ${r.id})">删</button></td>
+    </tr>
+  `).join('');
+
+  $('kb-hw-body').innerHTML = hw.map(r => `
+    <tr>
+      <td>${r.lang}</td>
+      <td>${r.wrong_phrase ? esc(r.wrong_phrase) : '<span class="hint">(热词)</span>'}</td>
+      <td><strong>${esc(r.correct_term)}</strong></td>
+      <td class="hint">${esc(r.notes)}</td>
+      <td><button class="btn sm" onclick="delKB('hotwords', ${r.id})">删</button></td>
+    </tr>
+  `).join('');
+
+  $('kb-tts-body').innerHTML = tts.map(r => `
+    <tr>
+      <td>${r.lang}</td>
+      <td><strong>${esc(r.term)}</strong></td>
+      <td>${esc(r.spoken_form)}</td>
+      <td class="hint">${esc(r.notes)}</td>
+      <td><button class="btn sm" onclick="delKB('tts', ${r.id})">删</button></td>
+    </tr>
+  `).join('');
+
+  $('kb-mem-body').innerHTML = mem.map(r => `
+    <tr>
+      <td>${r.source_lang}→${r.target_lang}</td>
+      <td>${r.asr_raw && r.asr_raw !== r.source_text ? `<div class="hint"><del>${esc(r.asr_raw)}</del></div>` : ''}<div>${esc(r.source_text)}</div></td>
+      <td><strong>${esc(r.target_text)}</strong></td>
+      <td>
+        ${r.tags ? `<div class="hint">${esc(r.tags)}</div>` : ''}
+        ${r.audio_path ? `<audio controls preload="none" src="/api/clips/${encodeURIComponent(r.audio_path)}" style="height:26px;width:160px;"></audio>` : ''}
+      </td>
+      <td><button class="btn sm" onclick="delKB('memory', ${r.id})">删</button></td>
+    </tr>
+  `).join('');
+}
+
+window.delKB = async (kind, id) => {
+  await api(`/api/kb/${kind}/${id}`, {method: 'DELETE'});
+  loadKB();
+  toast('已删除');
+};
+
+$('kb-profile-filter').onchange = loadKB;
+$('btn-add-prof').onclick = async () => {
+  const name = $('new-prof-name').value.trim();
+  if (!name) return;
+  try {
+    await api('/api/kb/profiles', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name, industry: $('new-prof-ind').value.trim(), description: $('new-prof-desc').value.trim()})
+    });
+    $('new-prof-name').value = ''; $('new-prof-ind').value = ''; $('new-prof-desc').value = '';
+    await loadProfiles();
+    toast('新档案已创建');
+  } catch (e) { toast(e.message); }
+};
+
+$('btn-add-gl').onclick = async () => {
+  const st = $('gl-src').value.trim(), tt = $('gl-tgt').value.trim();
+  if (!st || !tt) return;
+  await api('/api/kb/glossary', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      profile_id: Number($('kb-profile-filter').value) || 1,
+      source_lang: $('gl-src-lang').value, target_lang: $('gl-tgt-lang').value,
+      source_term: st, target_term: tt, category: $('gl-cat').value.trim(), notes: $('gl-note').value.trim()
+    })
+  });
+  $('gl-src').value = ''; $('gl-tgt').value = ''; $('gl-note').value = '';
+  loadKB(); toast('术语已添加');
+};
+
+$('btn-add-hw').onclick = async () => {
+  const rt = $('hw-right').value.trim();
+  if (!rt) return;
+  await api('/api/kb/hotwords', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      profile_id: Number($('kb-profile-filter').value) || 1,
+      lang: $('hw-lang').value, wrong_phrase: $('hw-wrong').value.trim(),
+      correct_term: rt, notes: $('hw-note').value.trim()
+    })
+  });
+  $('hw-wrong').value = ''; $('hw-right').value = ''; $('hw-note').value = '';
+  loadKB(); toast('热词/纠偏规则已添加');
+};
+
+$('btn-add-tts').onclick = async () => {
+  const term = $('tts-term').value.trim(), spoken = $('tts-spoken').value.trim();
+  if (!term || !spoken) return;
+  await api('/api/kb/tts', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      profile_id: Number($('kb-profile-filter').value) || 1,
+      lang: $('tts-lang').value, term, spoken_form: spoken, notes: $('tts-note').value.trim()
+    })
+  });
+  $('tts-term').value = ''; $('tts-spoken').value = ''; $('tts-note').value = '';
+  loadKB(); toast('TTS 发音规则已添加');
+};
+
+$('btn-export-csv').onclick = () => {
+  const pid = $('kb-profile-filter').value;
+  window.open(`/api/kb/glossary/export?profile_id=${pid}`, '_blank');
+};
+$('import-csv-file').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const text = await f.text();
+  const res = await api('/api/kb/glossary/import', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({profile_id: Number($('kb-profile-filter').value) || 1, csv_text: text})
+  });
+  toast(`成功导入 ${res.imported} 条术语`);
+  loadKB();
+  e.target.value = '';
+};
+
+// ---------- Settings & Sound Card Calibration ----------
+for (const [inp, lbl] of [['cfg-c1-ig','lbl-c1-ig'],['cfg-c1-og','lbl-c1-og'],['cfg-c2-ig','lbl-c2-ig'],['cfg-c2-og','lbl-c2-og']]) {
+  $(inp).oninput = () => $(lbl).textContent = $(inp).value;
+}
+$('btn-refresh-dev').onclick = loadAudioDevices;
+$('cfg-show-all-dev').onchange = loadAudioDevices;
+$('btn-tone-c1').onclick = async () => {
+  const id = $('cfg-c1-out').value; if (!id) { toast('请先选择声卡 1 输出设备'); return; }
+  try { await api('/api/audio/test-tone', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({device_id: Number(id), freq: 880, gain: Number($('cfg-c1-og').value)})}); toast('已向声卡 1 输出 880Hz 双提示音'); }
+  catch (e) { toast(e.message); }
+};
+$('btn-tone-c2').onclick = async () => {
+  const id = $('cfg-c2-out').value; if (!id) { toast('请先选择声卡 2 输出设备'); return; }
+  try { await api('/api/audio/test-tone', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({device_id: Number(id), freq: 660, gain: Number($('cfg-c2-og').value)})}); toast('已向声卡 2 输出 660Hz 双提示音'); }
+  catch (e) { toast(e.message); }
+};
+$('btn-save-cfg').onclick = saveConfigFromUI;
+
+$('cfg-asr-prov').onchange = () => {
+  const p = $('cfg-asr-prov').value;
+  if (p === 'siliconflow') {
+    $('cfg-asr-url').value = 'https://api.siliconflow.cn/v1';
+    $('cfg-asr-model').value = 'FunAudioLLM/SenseVoiceSmall';
+  } else if (p === 'dashscope') {
+    $('cfg-asr-url').value = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
+    $('cfg-asr-model').value = 'qwen3-asr-flash';
+  } else if (p === 'openai_compat') {
+    $('cfg-asr-url').value = 'https://api.openai.com/v1';
+    $('cfg-asr-model').value = 'whisper-1';
+  }
+};
+
+$('cfg-llm-prov').onchange = () => {
+  const p = $('cfg-llm-prov').value;
+  if (p === 'deepseek') {
+    $('cfg-llm-url').value = 'https://api.deepseek.com/v1';
+    $('cfg-llm-model').value = 'deepseek-flash';
+  } else if (p === 'openai_compat') {
+    $('cfg-llm-url').value = 'https://api.openai.com/v1';
+    $('cfg-llm-model').value = 'gpt-4o-mini';
+  }
+};
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.onclick = () => {
+    const p = btn.dataset.preset;
+    if (p === 'demo') {
+      $('cfg-asr-prov').value = 'demo'; $('cfg-llm-prov').value = 'demo'; $('cfg-tts-prov').value = 'demo';
+    } else if (p === 'siliconflow_ds') {
+      $('cfg-asr-prov').value = 'siliconflow'; $('cfg-asr-url').value = 'https://api.siliconflow.cn/v1'; $('cfg-asr-model').value = 'FunAudioLLM/SenseVoiceSmall';
+      $('cfg-llm-prov').value = 'deepseek'; $('cfg-llm-url').value = 'https://api.deepseek.com/v1'; $('cfg-llm-model').value = 'deepseek-flash';
+      $('cfg-tts-prov').value = 'edge_tts'; $('cfg-tts-rate').value = '+8%';
+    } else if (p === 'dashscope_ds') {
+      $('cfg-asr-prov').value = 'dashscope'; $('cfg-asr-url').value = 'https://dashscope.aliyuncs.com/compatible-mode/v1'; $('cfg-asr-model').value = 'qwen3-asr-flash';
+      $('cfg-llm-prov').value = 'deepseek'; $('cfg-llm-url').value = 'https://api.deepseek.com/v1'; $('cfg-llm-model').value = 'deepseek-flash';
+      $('cfg-tts-prov').value = 'edge_tts'; $('cfg-tts-rate').value = '+8%';
+    }
+    toast('已填入预设，点击「保存并立即生效」或直接点击测试按钮验证连通性');
+  };
+});
+
+function collectEnginesFromUI() {
+  return {
+    ...appConfig.engines,
+    asr_provider: $('cfg-asr-prov').value,
+    asr_base_url: $('cfg-asr-url').value.trim(),
+    asr_api_key: $('cfg-asr-key').value.trim(),
+    asr_model: $('cfg-asr-model').value.trim(),
+    llm_provider: $('cfg-llm-prov').value,
+    llm_base_url: $('cfg-llm-url').value.trim(),
+    llm_api_key: $('cfg-llm-key').value.trim(),
+    llm_model: $('cfg-llm-model').value.trim(),
+    tts_provider: $('cfg-tts-prov').value,
+    tts_base_url: $('cfg-tts-url').value.trim(),
+    tts_api_key: $('cfg-tts-key').value.trim(),
+    tts_voice_zh: $('cfg-tts-vzh').value.trim(),
+    tts_voice_en: $('cfg-tts-ven').value.trim(),
+    tts_rate: $('cfg-tts-rate').value.trim() || '+8%',
+  };
+}
+
+async function runEngineTest(target) {
+  const box = $('engine-test-result');
+  box.style.display = 'block';
+  box.innerHTML = `<div class="hint">正在测试 (${esc(target)})，请稍候...</div>`;
+  try {
+    const res = await api('/api/engines/test', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ target, engines: collectEnginesFromUI() }),
+    });
+    if (res.secrets) {
+      const eng = collectEnginesFromUI();
+      renderKeyBadge('asr-key-badge', eng.asr_provider, res.secrets.asr_source);
+      renderKeyBadge('llm-key-badge', eng.llm_provider, res.secrets.llm_source);
+      renderKeyBadge('tts-key-badge', eng.tts_provider, res.secrets.tts_source);
+    }
+    const rows = [];
+    if (res.asr) {
+      const a = res.asr;
+      rows.push(`<div><span class="badge ${a.ok ? 'ok' : 'danger'}">ASR ${a.ok ? '正常' : '失败'}</span> <strong>${esc(a.provider)} / ${esc(a.model)}</strong> · ${a.latency_ms}ms — ${a.ok ? `识别文本：「${esc(a.text)}」` : `<span style="color:var(--danger)">${esc(a.error)}</span>`}</div>`);
+    }
+    if (res.llm) {
+      const l = res.llm;
+      const mt = (l.matched_terms || []).map(x => `<span class="badge teal">${esc(x)}</span>`).join(' ');
+      rows.push(`<div><span class="badge ${l.ok ? 'ok' : 'danger'}">LLM ${l.ok ? '正常' : '失败'}</span> <strong>${esc(l.provider)} / ${esc(l.model)}</strong> · ${l.latency_ms}ms — ${l.ok ? `译文：「${esc(l.translated)}」 ${mt}` : `<span style="color:var(--danger)">${esc(l.error)}</span>`}</div>`);
+    }
+    if (res.tts) {
+      const t = res.tts;
+      rows.push(`<div><span class="badge ${t.ok ? 'ok' : 'danger'}">TTS ${t.ok ? '正常' : '失败'}</span> <strong>${esc(t.provider)}</strong> · ${t.latency_ms}ms — ${t.ok ? `时长 ${t.duration_sec}s <audio controls src="${esc(t.audio_url)}" style="height:26px;vertical-align:middle;margin-left:8px;"></audio>` : `<span style="color:var(--danger)">${esc(t.error)}</span>`}</div>`);
+    }
+    box.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;">${rows.join('')}</div>`;
+  } catch (e) {
+    box.innerHTML = `<div style="color:var(--danger)">测试请求异常: ${esc(e.message)}</div>`;
+  }
+}
+
+$('btn-test-all').onclick = () => runEngineTest('all');
+$('btn-test-asr').onclick = () => runEngineTest('asr');
+$('btn-test-llm').onclick = () => runEngineTest('llm');
+$('btn-test-tts').onclick = () => runEngineTest('tts');
+
+// ---------- Boot ----------
+(async function init() {
+  await loadConfig();
+  await loadProfiles();
+  await loadAudioDevices();
+  const recentLogs = await api('/api/call-logs?limit=20');
+  recentLogs.reverse().forEach(l => prependUtterance({log: l}));
+  connectWS();
+})();
+</script>
+</body>
+</html>
